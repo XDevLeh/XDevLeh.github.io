@@ -1,5 +1,176 @@
-<!doctype html><html><head><meta charset="utf-8"><title>omopjarvis</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font-family:ui-monospace,monospace;background:#0b0b0c;color:#e8e8ea;display:grid;place-items:center;height:100vh;margin:0}
-main{text-align:center}h1{font-weight:600;letter-spacing:-.02em}a{color:#6ee7b7}</style></head>
-<body><main><h1>omopjarvis.is-a.dev</h1><p>domain aktif. siap dipakai.</p></main></body></html>
+<title>devkit — offline browser utilities for developers</title>
+<meta name="description" content="A small offline toolkit for developers: JWT decoder, base64, hash digests, URL and hex helpers. Everything runs locally in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236ee7b7'/%3E%3Cpath d='M10 22l-4-6 4-6M22 10l4 6-4 6' stroke='%230b0b0c' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{--bg:#0b0b0c;--panel:#141416;--line:#25252a;--ink:#e9e9ec;--dim:#9a9aa3;--acc:#6ee7b7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  a{color:var(--acc);text-decoration:none} a:hover{text-decoration:underline}
+  header{border-bottom:1px solid var(--line);padding:22px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{font:600 17px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.01em}
+  .tag{color:var(--dim);font-size:13px}
+  nav{margin-left:auto;display:flex;gap:18px;font-size:14px}
+  main{max-width:1040px;margin:0 auto;padding:44px 24px 80px}
+  h1{font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.03em;margin:0 0 14px;font-weight:650}
+  h1 em{font-style:normal;color:var(--acc)}
+  .lede{color:var(--dim);max-width:62ch;font-size:16px;margin:0 0 34px}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{font:600 14px ui-monospace,Menlo,monospace;margin:0 0 12px;color:var(--acc);letter-spacing:.02em}
+  textarea,input{width:100%;background:#0e0e10;border:1px solid var(--line);border-radius:9px;color:var(--ink);
+    font:13px/1.5 ui-monospace,Menlo,monospace;padding:10px;resize:vertical}
+  textarea:focus,input:focus{outline:none;border-color:#3a3a44}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{background:#1d1d21;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px;
+    font:500 12px ui-monospace,Menlo,monospace;cursor:pointer}
+  button:hover{border-color:#4a4a55;color:#fff}
+  .out{margin-top:10px;font:12px/1.55 ui-monospace,Menlo,monospace;color:#c9c9d1;white-space:pre-wrap;word-break:break-all;
+    background:#0e0e10;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:44px}
+  .ok{color:var(--acc)} .bad{color:#ff9d9d}
+  footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:22px 24px;text-align:center}
+  code{font-family:ui-monospace,Menlo,monospace;background:#17171b;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px}
+  .foot-links{display:flex;gap:16px;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">devkit</span>
+  <span class="tag">offline browser utilities</span>
+  <nav><a href="#tools">tools</a><a href="#notes">notes</a><a href="https://github.com/XDevLeh" rel="me">github</a></nav>
+</header>
+
+<main>
+  <h1>Small tools that run <em>entirely in your browser</em>.</h1>
+  <p class="lede">No uploads, no accounts, no telemetry. Everything below executes locally against the Web Crypto and
+  <code>TextEncoder</code> APIs. Useful when you are on a locked-down machine, mid-incident, or just do not want to
+  paste a token into someone else's server.</p>
+
+  <section id="tools" class="grid">
+    <div class="card">
+      <h2>JWT decoder</h2>
+      <textarea id="jwt" rows="4" placeholder="paste token: header.payload.signature"></textarea>
+      <div class="row"><button onclick="decJwt()">decode</button><button onclick="clr('jwt','jwtOut')">clear</button></div>
+      <div class="out" id="jwtOut">header + claims appear here</div>
+    </div>
+
+    <div class="card">
+      <h2>base64 / hex</h2>
+      <textarea id="b64" rows="4" placeholder="text or encoded data"></textarea>
+      <div class="row">
+        <button onclick="b64enc()">encode</button>
+        <button onclick="b64dec()">decode</button>
+        <button onclick="hexenc()">to hex</button>
+      </div>
+      <div class="out" id="b64Out">result</div>
+    </div>
+
+    <div class="card">
+      <h2>hash digest</h2>
+      <input id="hsrc" placeholder="string to hash" autocomplete="off">
+      <div class="row">
+        <button onclick="digest('SHA-1')">sha-1</button>
+        <button onclick="digest('SHA-256')">sha-256</button>
+        <button onclick="digest('SHA-512')">sha-512</button>
+      </div>
+      <div class="out" id="hOut">digest</div>
+    </div>
+
+    <div class="card">
+      <h2>url inspector</h2>
+      <input id="usrc" placeholder="https://example.com/path?a=1&b=2" autocomplete="off">
+      <div class="row"><button onclick="parseUrl()">parse</button></div>
+      <div class="out" id="uOut">components</div>
+    </div>
+
+    <div class="card">
+      <h2>unix time</h2>
+      <input id="tsrc" placeholder="epoch seconds or date" autocomplete="off">
+      <div class="row"><button onclick="convTime()">convert</button><button onclick="nowTime()">now</button></div>
+      <div class="out" id="tOut">both directions</div>
+    </div>
+
+    <div class="card">
+      <h2>json formatter</h2>
+      <textarea id="jsrc" rows="4" placeholder='{"a":1,"b":[2,3]}'></textarea>
+      <div class="row"><button onclick="fmtJson()">format</button><button onclick="minJson()">minify</button></div>
+      <div class="out" id="jOut">pretty output</div>
+    </div>
+  </section>
+
+  <section id="notes" style="margin-top:52px">
+    <h2 style="font-size:20px;letter-spacing:-.02em;margin:0 0 12px">Notes</h2>
+    <p class="lede" style="margin-bottom:14px">These utilities are deliberately dependency-free: one HTML file, no build step, no
+    third-party scripts. That keeps the attack surface to the browser itself, which matters when the input is a
+    credential. Copy the page locally and it keeps working offline.</p>
+    <p class="lede">Related reading: <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto">Web Crypto API</a>,
+    <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519 (JWT)</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-links"><a href="https://github.com/XDevLeh">source</a><a href="#tools">tools</a><a href="#notes">notes</a></div>
+  built as a single static file · no trackers
+</footer>
+
+<script>
+const $ = (id)=>document.getElementById(id);
+const show = (id, txt, cls)=>{const el=$(id); el.className='out'+(cls?' '+cls:''); el.textContent=txt;};
+const clr=(a,b)=>{$(a).value=''; show(b,'cleared');};
+
+function b64d(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return decodeURIComponent(escape(atob(s))); }
+function b64e(s){ return btoa(unescape(encodeURIComponent(s))); }
+
+function decJwt(){
+  const t=$('jwt').value.trim();
+  if(!t){ return show('jwtOut','nothing to decode'); }
+  const p=t.split('.');
+  if(p.length<2) return show('jwtOut','not a JWT (expected 3 dot-separated parts)','bad');
+  try{
+    const h=JSON.parse(b64d(p[0])), c=JSON.parse(b64d(p[1]));
+    let extra='';
+    if(c.exp){ const d=new Date(c.exp*1000); extra += '\nexp: '+d.toISOString()+(d.getTime()<Date.now()?'  (EXPIRED)':''); }
+    show('jwtOut', JSON.stringify(h,null,2)+'\n\n'+JSON.stringify(c,null,2)+extra, 'ok');
+  }catch(e){ show('jwtOut','decode failed: '+e.message,'bad'); }
+}
+
+function b64enc(){ show('b64Out', b64e($('b64').value),'ok'); }
+function b64dec(){ try{ show('b64Out', b64d($('b64').value),'ok'); }catch(e){ show('b64Out','invalid base64','bad'); } }
+function hexenc(){ show('b64Out', [...new TextEncoder().encode($('b64').value)].map(b=>b.toString(16).padStart(2,'0')).join(' '),'ok'); }
+
+async function digest(alg){
+  const v=$('hsrc').value; if(!v) return show('hOut','enter a string');
+  const buf=await crypto.subtle.digest(alg,new TextEncoder().encode(v));
+  show('hOut', alg+':\n'+[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join(''),'ok');
+}
+
+function parseUrl(){
+  try{
+    const u=new URL($('usrc').value.trim());
+    const qs=[...u.searchParams.entries()].map(([k,v])=>'  '+k+' = '+v).join('\n')||'  (none)';
+    show('uOut',['protocol: '+u.protocol,'host: '+u.host,'path: '+u.pathname,'query:',''+qs,'hash: '+(u.hash||'(none)')].join('\n'),'ok');
+  }catch(e){ show('uOut','invalid URL','bad'); }
+}
+
+function convTime(){
+  const v=$('tsrc').value.trim(); if(!v) return show('tOut','enter a value');
+  if(/^\d+$/.test(v)){
+    const d=new Date(Number(v)*(v.length>10?1:1000));
+    show('tOut','epoch '+v+'\nISO:  '+d.toISOString()+'\nlocal: '+d.toString(),'ok');
+  }else{
+    const d=new Date(v);
+    if(isNaN(d)) return show('tOut','unparseable','bad');
+    show('tOut','ISO:   '+d.toISOString()+'\nepoch: '+Math.floor(d.getTime()/1000),'ok');
+  }
+}
+function nowTime(){ $('tsrc').value=Math.floor(Date.now()/1000); convTime(); }
+
+function fmtJson(){ try{ show('jOut', JSON.stringify(JSON.parse($('jsrc').value),null,2),'ok'); }catch(e){ show('jOut','invalid JSON: '+e.message,'bad'); } }
+function minJson(){ try{ show('jOut', JSON.stringify(JSON.parse($('jsrc').value)),'ok'); }catch(e){ show('jOut','invalid JSON: '+e.message,'bad'); } }
+</script>
+</body>
+</html>
